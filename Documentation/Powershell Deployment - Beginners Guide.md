@@ -1,11 +1,11 @@
 
-# Beginners Guide for ADK and MDT
+# Beginner's Guide to Installing ADK and MDT
 
-Welcome to the beginner's guide for installing ADK (Assessment and Deployment Kit) and MDT (Microsoft Deployment Toolkit). It's completely okay to be new to this – you're in the right place! By following this guide, you'll be well on your way to becoming a top-notch OS deployment technician.
+This guide walks you through installing the Windows Assessment and Deployment Kit (ADK), its Windows PE add-on, and Microsoft Deployment Toolkit (MDT). You do not need prior deployment experience to follow along.
 
 ## Prerequisites
 
-- A server running Windows Server OS.
+- A Windows Server that meets the tested configurations listed in the [PSD Installation Guide](./PowerShell%20Deployment%20-%20Installation%20Guide.md).
 - Administrative privileges on the server.
 - Internet connection for downloading the necessary files.
 
@@ -13,17 +13,15 @@ Welcome to the beginner's guide for installing ADK (Assessment and Deployment Ki
 
 1. **Download Windows ADK:**
    - Go to the Microsoft ADK download page here: [Download and install the Windows ADK](https://learn.microsoft.com/en-us/windows-hardware/get-started/adk-install)
-   - Download the installer for the latest version of Windows ADK
+   - Choose an ADK version compatible with the MDT and PSD versions you plan to use. Do not assume the newest ADK is compatible; see the [PSD Installation Guide](./PowerShell%20Deployment%20-%20Installation%20Guide.md) for the documented test baseline.
    > HINT: Look for a link like: _Download the Windows ADK \<version\> (\<Date\>)_
 
 2. **Run the ADK Installer:**
    - Launch the downloaded `adksetup.exe`.
    - Choose the installation path and click **Next**.
-   - Select the features you need. Best options for MDT are:
+   - Select the features required for your deployment:
      - **Deployment Tools**
-     - Imaging and Configuratiuon Designer (ICD)
-     - Configuration Designer
-     - **User State Migration Tool (USMT)**
+     - **User State Migration Tool (USMT)**, if you will migrate user state
    - Click **Install** and wait for the installation to complete.
 
 ## Step 2: Download and Install WinPE Add-on
@@ -31,6 +29,7 @@ Welcome to the beginner's guide for installing ADK (Assessment and Deployment Ki
 1. **Download WinPE Add-on:**
    - Go to the WinPE Add-on download page here: [Download and install the Windows ADK](https://learn.microsoft.com/en-us/windows-hardware/get-started/adk-install)
    - Download the WinPE add-on installer.
+   - Use the WinPE add-on that matches the ADK version you installed.
    > HINT: Look for a link like: _Download the Windows PE add-on for the Windows ADK \<version\> (\<Date\>)_
 
 2. **Run the WinPE Add-on Installer:**
@@ -40,9 +39,9 @@ Welcome to the beginner's guide for installing ADK (Assessment and Deployment Ki
 
 ## Step 3: Install Microsoft Deployment Toolkit (MDT)
 
-1. **Download MDT:**
-   - Go to the MDT download page here: [Microsoft Deployment Toolkit (MDT)](https://www.microsoft.com/en-us/download/details.aspx?id=54259)
-   - Download the MDT installer.
+1. **Obtain MDT:**
+   - MDT 8456 has been removed from the Microsoft Download Center. Use an organization-approved copy and verify its integrity.
+   - Avoid untrusted third-party download sites.
 
 2. **Run the MDT Installer:**
    - Launch the downloaded `MDT_x64.msi`.
@@ -50,21 +49,15 @@ Welcome to the beginner's guide for installing ADK (Assessment and Deployment Ki
 
 ## Step 4: Configure MDT
 
-**DO NOT** launch the Deployment Workbench. This will be done when the PSD portion is done; it build your deploymentshare for you.
+Do not configure a deployment share in the Deployment Workbench yet. Install PSD first; the PSD installer creates a new share or extends an existing MDT share.
 
->NOTE: While MDT can work with Windows 11 with some modifications, it is no longer supported by Microsoft, nor are x86 deployments. However, integrating PSD modifies MDT to continue deployment of Windows 11 images.
+> **Note:** MDT 8456 is no longer supported by Microsoft. PSD supports Windows 11 deployment workflows, but this does not restore Microsoft's support for MDT or guarantee compatibility with every current Windows or ADK release. Use the tested configurations in the PSD Installation Guide and validate your environment before production use.
 
-To ensure things run smoother:
+Before installing PSD:
 
-- Run command as an administrator on the MDT server:
-
-```cmd
-Mkdir "C:\Program Files (x86)\Windows Kits\10\Assessment and Deployment Kit\Windows Preinstallation Environment\x86\WinPE_OCs"
-```
-- Download the necessary drivers need to support your models
-- Download a Operating System ISO. These can be pull from MSDN or from the official link: [Download Windows 11 Disk Image (ISO) for x64 devices](https://www.microsoft.com/en-us/software-download/windows11?ISO&msockid=1a583ca89d6d67bd32e8289a9c446670)
-- Download Applications needed.
->NOTE: Application setup is not provided with this documentation, however there are several guides online to show how it done.
+- Obtain the network and storage drivers required by your target computers and WinPE.
+- Obtain installation media for the Windows version you plan to deploy. For example, [download a Windows 11 disk image](https://www.microsoft.com/en-us/software-download/windows11).
+- Obtain the installers or source files for the applications you plan to deploy.
 
 ## Links
 
@@ -72,6 +65,5 @@ Mkdir "C:\Program Files (x86)\Windows Kits\10\Assessment and Deployment Kit\Wind
 
 ## Conclusion
 
-You have now installed Windows ADK, the WinPE add-on, and the Microsoft Deployment Toolkit on your server. You can now use MDT to deploy Windows operating systems across your network.
+You have installed the ADK, WinPE add-on, and MDT. Continue with the [PSD Installation Guide](./PowerShell%20Deployment%20-%20Installation%20Guide.md) to create or extend a deployment share.
 
-For instructions on how to setup PSD, refer to the [PSD Installation Guide](./PowerShell%20Deployment%20-%20Installation%20Guide.md)

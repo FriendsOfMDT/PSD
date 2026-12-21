@@ -1,56 +1,47 @@
-# Zero Touch Deployment with PSD
+# Zero-Touch Deployment with PSD
 
-## Prerequisites
+Zero-touch deployment runs a task sequence without requiring a technician to answer wizard prompts. Start by completing the [PSD Installation Guide](./PowerShell%20Deployment%20-%20Installation%20Guide.md) and confirming that an interactive deployment works.
 
-Ensure you have followed the PSD installation guides.
+## Configure CustomSettings.ini
 
-## ZeroTouch
+Set the wizard skip properties required by your workflow. For example:
 
-To perform do a ZeroTouch deployment with latest PSD release, you must follow these steps:
+```ini
+SkipBDDWelcome=YES
+SkipPSDWelcome=YES
+SkipPSDWizardSplashScreen=YES
+SkipDeployReadiness=YES
+SkipReadinessCheck=YES
+SkipTaskSequence=YES
+SkipDiskSelection=YES
+SkipDomainMembership=YES
+SkipComputerName=YES
+SkipRoleSelection=YES
+SkipIntuneGroup=YES
+SkipAdminPassword=YES
+SkipLocaleSelection=YES
+SkipTimeZone=YES
+SkipApplications=YES
+SkipSummary=YES
+```
 
-1. Edit `Control\CustomSettings.ini` and include these properties:
+These settings suppress wizard screens; they do not supply the values those screens would collect. Define the values required by your task sequence in `CustomSettings.ini`, such as:
 
-   ```ini
-   SkipBDDWelcome=YES; or SkipPSDWelcome=YES
-   SkipDeployReadiness=YES
-   SkipTaskSequence=YES
-   SkipDiskSelection=YES
-   SkipDomainMembership=YES
-   SkipComputerName=YES
-   SkipRoleSelection=YES
-   SkipIntuneGroup=YES
-   SkipAdminPassword=YES
-   SkipLocaleSelection=YES
-   SkipTimeZone=YES
-   SkipApplications=YES
-   SkipSummary=YES
-   SkipPSDWizardSplashScreen=YES
-   ```
+- `TaskSequenceID`
+- `OSDComputerName`
+- `JoinDomain` or `JoinWorkgroup`
+- `DomainAdmin` and `DomainAdminPassword` if joining a domain
+- `AdminPassword` if setting a local administrator password
+- `UILanguage`, `UserLocale`, `KeyboardLocale`, and `TimeZoneName` if your deployment requires specific locale settings
 
-   If you don't include `SkipPSDWizardSplashScreen=YES` you will get this:
+Set only the skip properties that match your deployment. For example, do not skip disk selection unless the task sequence can safely identify the target disk. The splash-screen setting hides the splash screen; wizard-page skip properties control the pages themselves.
 
-   ![image](https://github.com/user-attachments/assets/9ef642ab-33df-4da3-9759-c404e134cb7e)
+## Test before production
 
-   However the PSD wizard will get bypassed and continue the task sequence.
+Test in a disposable virtual machine or lab environment. Confirm that the intended task sequence, computer name, disk, domain or workgroup, applications, locale, and time zone are selected without prompts.
 
-2. The next step, of course, is to make sure you set the correct items such as
-
-   - TaskSequenceID
-   - ComputerName
-   - DomainJoin or Workgroup
-   - Admin Password
-   - Applications (optional)
-   - Locale and Timezone
-
-## Known Issues
-
-- Currently there is no property to set a default value for the two new pages: _IntuneGroup_ and _DeviceRole_. You must use the wizard to set it for now.
-- In the PSDWizardGuide, it mentions _SkipWelcome_ which is a typo and shouldn't be in there.
-
-## TIP
-
-- Do a `diskpart clean` or use the new PrestartMenu to wipe the disk prior to testing these settings and it should work. Send us feedback on this.
+> **Warning:** `diskpart clean` removes partition information and makes existing data inaccessible. Do not run it on a machine or disk containing data you need. Use a disposable test disk or VM and verify the target disk before cleaning it.
 
 ## Troubleshooting
 
- - Read through the [Latest Release Setup Guide](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md)
+If a prompt still appears, check the relevant `Skip*` property and whether the value is defined in `CustomSettings.ini`. Review the [PSD Wizard Guide](./PowerShell%20Deployment%20-%20PSD%20Wizard%20Guide.md), [Operations Guide](./PowerShell%20Deployment%20-%20Operations%20Guide.md), and the [release-specific setup notes](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md).

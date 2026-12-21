@@ -1,45 +1,46 @@
 # PSD Installation Guide
 
 ## PSD Installation Overview
-The PSD installation script is used to either create a new, or extend an existing MDT deployment share. It is also possible to use the Hydration script on a new server to setup a PSD lab environment. For the Hydration scenario, check out the Hydration Kit Installation document.
 
-> WARNING: We strongly recommend that you create a new deployment share for PSD, and copy an existing resources (applications, drivers, images) to it. Once a deployment share is extended with MDT, standard MDT task sequences will no longer work!
+The PSD installer can create a new deployment share or extend an existing MDT share. You can also use the Hydration Kit to create a PSD lab environment; refer to the documentation included with the Hydration Kit.
 
-## PSD Installer Supported Configurations
+> **Warning:** We strongly recommend creating a new deployment share for PSD and copying the resources you need (such as applications, drivers, and operating-system images) into it. Extending an existing MDT share replaces scripts used by standard MDT task sequences; those task sequences will no longer work from that share.
 
-The PSD installer has been tested on the following:
+## Tested Installer Configurations
 
-Server operating systems
+The following configurations are documented as tested with PSD. This is a historical test baseline, not a guarantee of compatibility with every current Windows, ADK, or MDT release. Test newer combinations in a lab before using them in production.
+
+### Server operating systems
 
 - Windows Server 2016
 - Windows Server 2019
 - Windows Server 2022
 
-Windows ADK 10:
+### Windows ADK 10
 
 - Windows ADK 10 2004
 
-Windows ADK 11:
+### Windows ADK 11
 
 - Windows ADK for Windows 11 22H2 build 22621
 - WinPE Addon for Windows ADK for Windows 11 22H2
 
-Microsoft Deployment Kit (MDT)
+### Microsoft Deployment Toolkit (MDT)
 
 - MDT 8456
 
-## PSD Supported Deployments
+## Operating Systems Tested for Deployment
 
-The following operating systems have been tested for deployment via PSD:
+The following operating systems are listed as tested for deployment with PSD. These entries do not imply that every newer release has been tested.
 
-Server operating systems Long-Term Servicing Channel (LTSC) releases
+### Windows Server LTSC releases
 
 - Windows Server 2016 Standard and Datacenter (English)
 - Windows Server 2019 Standard and Datacenter (English)
 - Windows Server 2022 Standard and Datacenter (English)
 
 
-Client Operating Systems
+### Client operating systems
 
 - Windows 10 1909 Pro, Education and Enterprise x64 (English)
 - Windows 10 2004 Pro, Education and Enterprise x64 (English)
@@ -52,50 +53,48 @@ Client Operating Systems
 
 ## PSD Installation Checklist
 
-Please review, validate and/or obtain following installation checklist items:
+Review and obtain the following prerequisites before installing PSD:
 
-* **Windows ADK** - Download and install a supported Microsoft Windows ADK version on a computer to be used to host the MDT Deployment workbench.
+* **Windows ADK** - Install an ADK version compatible with your MDT and target operating systems on the computer that will host Deployment Workbench.
   - Latest: https://learn.microsoft.com/en-us/windows-hardware/get-started/adk-install
   - Older: https://learn.microsoft.com/en-us/windows-hardware/get-started/adk-install#other-adk-downloads
 
-* **MDT** -  Download and install Microsoft MDT on a computer to be used to host the MDT Deployment workbench. Also install the KB4564442 HotFix for MDT 8456.
-  - MicrosoftDeploymentToolkit_x64.msi: https://www.microsoft.com/en-us/download/details.aspx?id=54259
-  - MDT 8456 HotFix: [Windows 10 deployments fail with Microsoft Deployment Toolkit on computers with BIOS type firmware](https://support.microsoft.com/en-us/topic/windows-10-deployments-fail-with-microsoft-deployment-toolkit-on-computers-with-bios-type-firmware-70557b0b-6be3-81d2-556f-b313e29e2cb7)
+* **MDT** - MDT 8456 has been removed from the Microsoft Download Center. Use an organization-approved copy, verify its integrity, and avoid untrusted download mirrors. Install the [MDT 8456 KB4564442 hotfix](https://support.microsoft.com/en-us/topic/windows-10-deployments-fail-with-microsoft-deployment-toolkit-on-computers-with-bios-type-firmware-70557b0b-6be3-81d2-556f-b313e29e2cb7).
 
 
-* **Source Media (OS)** - Obtain source media for Windows OS
+* **Windows installation media** - Obtain source media for the Windows operating systems you plan to deploy.
 
-* **Source Media (Applications)** - Obtain source media for any applications to be installed as part of task sequences
+* **Application installers** - Obtain the installers for applications you plan to deploy in task sequences.
 
-* **Source Media (Drivers)** - Obtain source media for OEM hardware drivers
+* **Driver packages** - Obtain the required drivers for your target hardware.
 
-* **WDS** - [optional] Ensure Windows Deployment Services is installed and available if implementing PXE-based deployments.
+* **Windows Deployment Services (WDS)** - Optional; install and configure it if you plan to use PXE boot.
 
-* **Accounts** - You'll need account(s) with sufficient rights for the following:
-    - Build Account for accessing PSD/MDT Share(s)
-    - Join Domain Account for joining computers to Active Directory (currently requires line of sight to domain controller)
+* **Accounts** - Prepare accounts with the required permissions:
+    - A deployment account to access the PSD/MDT share.
+    - A domain-join account if computers will join Active Directory. Domain joining requires network connectivity to a domain controller.
 
 ## Installing PSD
 
 PSD installation requires the following:
 
 - Existing installation of MDT and Windows ADK
-  - Follow this guide if you are new to ADK and MDT
+  - If you are new to the ADK and MDT, start with the [Beginner's Guide](./Powershell%20Deployment%20-%20Beginners%20Guide.md).
 - Administrative rights on the MDT Server
 - The PSD solution downloaded
 
-> WARNING: Again, we strongly recommend that you create a new deployment share for PSD, and copy an existing resources (applications, drivers, images) to it. Once a deployment share is extended with MDT, standard MDT task sequences will no longer work in that deployment share!
+> **Warning:** We strongly recommend creating a new deployment share for PSD and copying the resources you need into it. Extending an existing MDT share replaces scripts used by standard MDT task sequences, which will no longer work from that share.
 
-> NOTE: Existing MDT scripts are moved to a backup folder in the deployment share.
+> **Note:** The installer moves existing MDT scripts to a backup folder in the deployment share.
 
-1) If open, close the MDT Deployment Workbench.
+1. If it is open, close Deployment Workbench.
 
-2) Download or clone the PSD content from the [PSD GitHub Home](https://github.com/FriendsOfMDT/PSD)
+2. Download or clone PSD from the [FriendsOfMDT/PSD repository](https://github.com/FriendsOfMDT/PSD).
 
-> NOTE: If downloading the Zip archive, ensure to unblock the file before extracting the content.
+   > **Note:** If you download a ZIP archive, unblock it before extracting the files.
 
-3) Open an elevated Powershell command prompt, run one of the following commands
-    - For **NEW** installations of PSD run:
+3. Open an elevated PowerShell prompt and run one of the following commands:
+    - For a **new** PSD installation:
 
     ```powershell
     .\Install-PSD.ps1 -psDeploymentFolder "<your absolute folder path including drive letter>" -psDeploymentShare "<your share name>"
@@ -105,7 +104,7 @@ PSD installation requires the following:
     .\Install-PSD.ps1 -psDeploymentFolder "D:\PSD" -psDeploymentShare "dep-psd$"
     #>
     ```
-    - To **UPGRADE** an existing MDT/PSD installation run:
+    - To **upgrade** an existing MDT/PSD installation:
     ```powershell
     .\Install-PSD.ps1 -psDeploymentFolder "<your absolute folder path including drive letter>" -psDeploymentShare "<your share name>" -upgrade
 
@@ -115,14 +114,14 @@ PSD installation requires the following:
     #>
     ```
 
-1) Review the PSD Installation log for errors
+4. Review the PSD installation log for errors.
 
-1) Review the [Latest Release Guide](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md) to ensure its setup correctly
+5. Review the [release-specific setup notes](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md) and confirm that they apply to the version you are installing.
 
 ## Next steps
 
-After the initial setup, you need to install IIS to enable HTTPS deployments, follow the steps in the "[PowerShell Deployment - IIS Configuration Guide](./PowerShell%20Deployment%20-%20IIS%20Configuration%20Guide.md)"
+For HTTP or HTTPS deployments, configure IIS by following the [IIS Configuration Guide](./PowerShell%20Deployment%20-%20IIS%20Configuration%20Guide.md). IIS is not required for SMB-only deployments.
 
-To enable BranchCache (P2P) support [optional]. Follow these guides **in order**:
+BranchCache (P2P) is optional and requires HTTP or HTTPS. Follow these guides **in order**:
  1. [PowerShell Deployment - IIS Configuration Guide](./PowerShell%20Deployment%20-%20IIS%20Configuration%20Guide.md)
  2. [PowerShell Deployment - BranchCache Installation Guide](./PowerShell%20Deployment%20-%20BranchCache%20Installation%20Guide.md)

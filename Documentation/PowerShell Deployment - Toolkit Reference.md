@@ -1,68 +1,56 @@
 # Toolkit Reference
 
-In this document you find generic developer info for further customizing PSD, as well as a reference to the scripts used in the solution.
+This guide introduces common PSD scripts, modules, and logging conventions. It is intended for administrators and developers who need to understand or customize a deployment.
 
-## Enable Debugging
+## Debugging
 
-By adding PSDDebug=YES to Bootstrap.ini you force PSD to run in debug mode. The old method of specifying the -Debug parameter to the PSDStart.ps1 command line still works, and is useful when doing interactive troubleshooting in WinPE or Windows.
+Set `PSDDebug=YES` in `Bootstrap.ini` to enable PSD debug logging. The `-Debug` parameter to `PSDStart.ps1` is also available for interactive troubleshooting in WinPE or Windows.
 
-## Logging via Write-PSDLog
+## Logging with `Write-PSDLog`
 
-Logging in all PSD modules and scripts is, and should be accomplished via a new **Write-PSDLog** function found in PSDUtility.psm1. For PSD development you should leverage this new function to capture output for logging and or debug purposes. The following syntax should be used or duplicated:
+Use `Write-PSDLog` for messages from PSD scripts and modules:
 
-    Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): <<your message or output>>
+```powershell
+Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): <message or output>"
+```
 
-This will output your message or text to the log file along with the calling script. Sample output looks like the following from the Get-PSDLocalDataPath function:
+PSD adds the message and calling component to its log. Example:
 
-    <![LOG[Get-PSDLocalDataPath: Return the cached local data path if possible]LOG]!><time="20:31:39.462+000" date="03-26-2019" component="PSDUtility.psm1:27" context="" type="1" thread="" file="">
+```text
+<![LOG[Get-PSDLocalDataPath: Return the cached local data path if possible]LOG]!><time="20:31:39.462+000" date="03-26-2019" component="PSDUtility.psm1:27" context="" type="1" thread="" file="">
+```
 
-## Scripts, Modules and Libraries
+## Main scripts
 
-The following PowerShell modules and scripts are provided with PSD:
+| Script | Purpose |
+| --- | --- |
+| `PSDApplications.ps1` | Installs applications selected for the task sequence. |
+| `PSDApplyOS.ps1` | Applies the operating-system image. |
+| `PSDConfigure.ps1` | Applies operating-system configuration settings. |
+| `PSDDrivers.ps1` | Applies driver packages to the target computer. |
+| `PSDGather.ps1` | Gathers deployment properties for the task sequence. |
+| `PSDPartition.ps1` | Prepares the target disk for deployment. Review the task sequence and disk layout before changing its behavior. |
+| `PSDStart.ps1` | Starts the PSD deployment workflow and task sequence. |
+| `PSDSetVariable.ps1` | Sets task-sequence variables. |
+| `PSDValidate.ps1` | Checks deployment requirements. |
+| `PSDWindowsUpdate.ps1` | Runs the Windows Update task-sequence action. |
 
-## Main PSD Scripts
+Other scripts support tasks such as updating boot images, copying logs, and managing deployment roles. See the `Scripts` folder for the files included in this repository.
 
-| Script               	| Description 	| Equivalent LTI script
-|----------------------	|-------------	| ---------------|
-| PSDApplications.ps1 	| Installs the apps specified by task sequence variables *Applications* and *MandatoryApplications*. Downloads applications to the PSD cache after validating platform and checking for existing or previous installation. Supports msiexec.exe, .CMD and cscript installations. | ZTIApplications.wsf
-| PSDApplyOS.ps1       	| Sets PowerCFG to full power profiles. Applies the OS image and injects drivers using DISM. Modifies boot configurations. | LTIApply.wsf
-| PSDConfigure.ps1     	| Customizes and configures the Unattend.xml file.        | ZTIConfigure.wsf
-| PSDDrivers.ps1       	| Copies drivers to PSD cache on target systems. | ZTIDrivers.wsf|
-| PSDGather.ps1        	| Runs PSDGather from PSDGather.psm1 and gathers environment and target device information and details | ZTIGather.wsf
-| PSDPartition.ps1     	| Partitions and configured disks. Disk partitioning details are hardcoded inside this script. Do NOT change. | ZTIDiskpart.wsf   |
-| PSDSetVariable.ps1   	| Script to set variables | ZTISetVariable.wsf |
-| PSDStart.ps1         	| Starts or continues a PSD-enabled task sequence.| LiteTouch.wsf |
-| PSDTBA.ps1           	| Placeholder script for scripts not yet converted | Varies |
-| PSDTemplate.ps1      	| Sample PowerShell template for PSD development | template | N/A
-| PSDValidate.ps1      	| Checks for system requirements            	| ZTIValidate.wsf |
-| PSDWindowsUpdate.ps1 	| Script that runs Windows Update            	| ZTIWindowsUpdate.wsf         |
+## PowerShell modules
 
-## PSD Modules
+| Module | Purpose |
+| --- | --- |
+| `PSDGather.psm1` | Reads environment and configuration data, including rules from `Bootstrap.ini` and `CustomSettings.ini`. |
+| `PSDUtility.psm1` | Provides common functions used by PSD scripts. |
+| `PSDDeploymentShare.psm1` | Connects to deployment shares and retrieves content over SMB or HTTP/HTTPS. |
+| `PSDWizard.psm1` | Supports the legacy PSD Wizard. |
+| `PSDWizardNew.psm1` | Implements the newer PSD Wizard. |
 
-| Module                	| Description 	|
-|------------------------	|-------------	|
-| PSDGather.psm1    	    | Module for gathering information about the OS and environment (mostly from WMI), and for processing rules (Bootstrap.ini and CustomSettings.ini). All the resulting information is saved into task sequence variables.        	|
-| PSDUtility.psm1         | General utility routines for all PSD scripts.        	| PSDWizard.psm1     	    | Module for the PSD Wizard        	|
-| PSDDeploymentshare.psm1 | Module for connecting to a deployment share and obtain content from it, using either HTTP/HTTPS or SMB.        	|
-| PSDWizardNew.psm1 | Module for new PSD Wizard
+## Wizard files
 
-## PSD Wizard Files
+The wizard uses XAML layouts, XML definitions, language data, and theme files. See the [PSD Wizard Guide](./PowerShell%20Deployment%20-%20PSD%20Wizard%20Guide.md) before changing these files.
 
-| Script                	    | Description 	| Replacement |
-|------------------------	    |-------------	| ----------- |
-| PSDWizard.xaml   	            | Template for the old PSD Wizard        	| Various XML files
-| PSDWizard.xaml.initialize.ps1 | Script to initialize the wizard content in PSD         	| Wizard.hta
+## MDT integration
 
-
-## PSD Helper scripts for test and development
-
-| Module                	    | Description 	|
-|------------------------	    |-------------	|
-| DumpVars.ps1 | Enumerates all task sequence variables         	|
-| PSDHelper.ps1 | Imports main PSD modules for testing         	|
-
-## MDT Dependencies
-
-The following MDT components and files are utilized, consumed, and or referenced by PSD:
-- ZTIGather.xml
-- ZTIConfigure.xml
+PSD continues to use MDT components such as `ZTIGather.xml`, `ZTIConfigure.xml`, and task-sequence utilities. Do not remove MDT files from a deployment share unless you have checked their use and tested the resulting boot image and task sequence.

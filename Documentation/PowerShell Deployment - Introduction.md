@@ -2,17 +2,17 @@
 
 ## PSD Background
 
-The PSD solution is an extension for MDT which adds support for installation via HTTP/HTTPS, enabling cloud imaging and P2P scenarios.
+PSD extends MDT with PowerShell-based deployment scripts and support for accessing deployment content over HTTP or HTTPS. When configured with the 2Pint OSD Toolkit, PSD can also support BranchCache peer-to-peer content delivery.
 
 ## PSD Workflow Changes
 
-When using a standard MDT deployment share, MDT is using VBScripts on the client side to launch the task sequence, as well as to carry out the various task sequence actions. Standard MDT is also using UNC (SMB) for all network-based deployments.
+Standard MDT uses VBScript to start task sequences and run many deployment actions. It normally accesses network content through UNC paths over SMB.
 
-When extended with PSD, the VBScripts in MDT are replaced with PowerShell Scripts, meaning the launch of the task sequence as well as the actions are carried out by PowerShell scripts. The connection to deployment share is now done by creating a PSDrive. The task sequences have also been heavily simplified compared to standard MDT task sequences.
+When a deployment share is extended with PSD, PSD scripts replace the corresponding MDT scripts. PSD uses PowerShell and a mapped PowerShell drive to access the deployment share. PSD can access content over SMB, HTTP, or HTTPS, depending on how the share is configured. PSD task sequences use PSD-specific templates; standard MDT task sequences do not work from a share after it has been extended with PSD.
 
-The driver handling compared to MDT has been changed as well. To support efficient HTTPS downloads, drivers for each model is archived in to WIM or ZIP files. These driver packages can be automatically created from already imported drivers in the Deployment Workbench, or simply copied from another source if you have them already.
+Driver handling is also different. For web-based deployments, PSD uses driver packages in WIM or ZIP format. You can create packages from drivers already imported into Deployment Workbench or provide your own packages. See the [Operations Guide](./PowerShell%20Deployment%20-%20Operations%20Guide.md) for details.
 
-> FUN FACT: The standard MDT task sequences has their very origin in the OSD Feature Pack for SMS 2003. We thought it was time to modernize them a bit :)
+> **Fun fact:** MDT task sequences have roots in the OSD Feature Pack for SMS 2003. PSD modernizes parts of that workflow with PowerShell.
 
 ## The Team
 

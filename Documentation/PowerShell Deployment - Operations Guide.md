@@ -1,83 +1,80 @@
 # Operations Guide
 
-This guid is for standard operational guide when using PSD. For the latest updates refer to the [PowerShell Deployment - Latest Release Setup Guide.md](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md)
+This guide covers common PSD operations. Check the [release-specific setup notes](./PowerShell%20Deployment%20-%20Latest%20Release%20Setup%20Guide.md) before applying version-specific changes.
 
 ## Introduction
 
-PSD enabled deployments works the same as standard MDT Lite Touch Deployments. They can be initiated via PXE, or via Boot Media (ISO/USB). Here follows a list of common operations actions for the PSD solution
+PSD deployments follow the MDT Lite Touch workflow. Start them from PXE or boot media (ISO or USB). The sections below cover common operations.
 
 ### Import Operating Systems
 
-Within MDT Deployment workbench, on the newly created PSD Deployment share, import/create/copy any desired Operating Systems. Follow MDT-provided instructions and techniques.
+In Deployment Workbench, open the PSD deployment share and import the operating-system images you plan to deploy. Follow the standard MDT import procedure.
 
->PRO TIP: You can copy Operating Systems from other MDT deployment shares within the Deployment Workbench.
+> **Tip:** You can copy operating-system images from another MDT share in Deployment Workbench.
 
 ### Create PSD Task Sequence
 
-You **MUST** create a new Task Sequence from the PSD Templates within the workbench. PSD will fail otherwise. Do not attempt to clone/copy/import or otherwise work around this step. Some steps are required for PSD functionality. Do not delete any of the PSD task sequence steps - you may disable steps in the PSD Template task sequences if you choose.
+Create a new task sequence from a PSD template in Deployment Workbench. PSD requires steps in its templates, so do not clone or import a standard MDT task sequence in place of a PSD template. Do not delete PSD task-sequence steps; disable a step only if you understand its effect.
 
->PRO TIP: If you upgrade PSD version at a later date, **expect** to recreate your task sequences from the new PSD templates.
+> **Tip:** Review the release notes before upgrading. If a release changes the templates, you may need to update or recreate your task sequences.
 
 
 ### Create Applications
 
-Within MDT Deployment workbench, on the newly created PSD Deployment share, import/create/copy any desired Applications. Follow MDT-provided instructions and techniques. Make note of application's unique GUIDs for use automating application installation with CustomSettings.ini.
+In Deployment Workbench, add the applications you plan to deploy. Record each application's GUID if you will select it through `CustomSettings.ini`.
 
->PRO TIP: You can copy Applications from other MDT deployment shares within the Deployment Workbench.
+> **Tip:** You can copy applications from another MDT share in Deployment Workbench.
 
->BUG: Be sure to add a dummy app to `customsettings.ini`. THere is a glitch if you want to use application selection in the new PSDWizard
+> **Note:** Application selection behavior can depend on the PSD version and configuration. Check the release notes for known issues before adding workaround entries to `CustomSettings.ini`.
 
-### Import/Add Drivers
+### Import and add drivers
 
-The PSD platform leverages a folder structure for driver packages inside the DeploymentShare\PSDResources\DriverPackages folder. This structure is depending on the DriverPath, GenericDriverPath, and FallBackDriverPath variables. 
+PSD uses driver-package folders under `PSDResources\DriverPackages`. The folder structure is determined by the `DriverPath`, `GenericDriverPath`, and `FallBackDriverPath` properties.
 
-#### Make and Model Drivers
-Having Make and Model driver packages per OS Family is also called Total Control method...
+#### Make and model driver packages
 
-Here is an example for Windows 11 and a Dell Latitude 5320, and the default DriverPath variable (Windows 11\%ModelAlias%)
+For example, configure `DriverPath` as `Windows 11\%ModelAlias%`. If the device's model alias is `Latitude_5320`, PSD looks for the package under `Windows_11-Latitude_5320`.
 
-Step 1: Create a folder that matches the DriverPath variable, OS Family and Hardware Model alias in this case. Windows_11_x64-Latitude_5320 
+1. Create the folder that corresponds to the configured path and model alias. Add `x64` to the path if you want to distinguish 64-bit packages; for example, `Windows 11 x64\%ModelAlias%` maps to `Windows_11_x64-Latitude_5320`.
 
-Please note that the "\" character is replaced with "-", and space is using "_", see the following examples
+For make-and-model packages, PSD replaces backslashes with hyphens, and spaces and commas with underscores when constructing the folder name. See the examples below.
 
 ![OperationsGuide_DriverStructure](.images/OperationsGuide_DriverStructure_1.png)
 
-Step 2: Add either a ZIP or WIM file with the drivers for your hardware model to the created folder. We recommend naming the file short and sweet, without any spaces. For example DriverPackage.wim
+2. Add a ZIP or WIM driver package for that model to the folder. Use a short filename without spaces, such as `DriverPackage.wim`.
 
-Note: We recommend having only one file per folder, but technically PSD will inject drivers from multiple files if they exist.
+> **Note:** We recommend one package per folder, although PSD can process multiple files in a folder.
 
-#### Generic Drivers
-Generic Drivers is a driver package that you would like to install regardless of model, for example a printer or smart card driver.
+#### Generic drivers
 
-The default path for the GenericDriverPath vaiable is Windows 11\Generic, meaning you place the drivers in the Windows_11-Generic folder.
+Generic driver packages apply regardless of the computer model, for example a printer or smart-card driver. For example, set `GenericDriverPath` to `Windows 11\Generic` to use the `Windows_11-Generic` folder.
 
 
-#### Fallback Drivers
-Fallback Drivers is a driver package that you would like to install if there is no make\model package available.
+#### Fallback drivers
 
-The default path for the FallBackDriverPath vaiable is Windows 11\FallBack, meaning you place the drivers in the Windows_11-Fallback folder. A good example is commonly used network, storage or video drivers. This way you allow the OS to become somewhat functional and additional can be added later.
+Fallback drivers are used when no make-and-model package is available. For example, set `FallBackDriverPath` to `Windows 11\FallBack` to use the `Windows_11-FallBack` folder. Common network, storage, or display drivers can help bring the operating system to a usable state before additional drivers are installed.
 
 #### Helper Scripts
-If you already have an existing MDT deployment share with drivers, we have created helper scripts that can convert those drivers into either ZIP or WIM files. 
+If an existing MDT share contains Out-of-Box Drivers, use the helper script to package them as ZIP or WIM files.
 
-To "convert" an existing Out-Of-Box Drivers folder in a MDT Deployment workbench run the New-PSDDriverPackage.ps1 to generate the ZIP or WIM archives. One ZIP or WIM archive is created for each OS and Model.
+Run `New-PSDDriverPackage.ps1` against the deployment share. It recreates the `PSDResources\DriverSources` folders from the imported Out-of-Box Drivers and creates one ZIP or WIM archive for each top-level source folder. Matching archives in `PSDResources\DriverPackages` are replaced, so back up any custom content in those locations before running the script.
 
 Sample syntax:
 ```powershell
-.\New-MDTDriverPackage.ps1 -psDeploymentFolder "E:\PSDProduction" -CompressionType WIM
+.\New-PSDDriverPackage.ps1 -psDeploymentFolder "E:\PSDProduction" -CompressionType WIM
 
-.\New-MDTDriverPackage.ps1 -psDeploymentFolder "E:\PSDProduction" -CompressionType ZIP
+.\New-PSDDriverPackage.ps1 -psDeploymentFolder "E:\PSDProduction" -CompressionType ZIP
 ```
 
 ### Check Deployment Share Permissions
 
-By default, the PSD installer creates an MDT folder structure for PSD. PSD-specific files , scripts and templates are added and a new SMB share is created if specified. Ensure that the necessary domain and/or local computer user accounts have access to the PSD Share.
+By default, the PSD installer creates the folder structure used by MDT and adds PSD-specific files, scripts, and templates. It can also create an SMB share when requested. Ensure that the deployment accounts have the required access.
 
->PRO TIP: Only grant the *minimum necessary rights* to write logs in the PSD share. Only **READ** rights are required for the PSD/MDT share.
+> **Tip:** Grant deployment accounts read access to the deployment share. Grant write access only where it is required, such as to a separate log-upload location.
 
 ### Update Windows PE settings
 
-Update the MDT WinPE configurations panels including the following settings:
+In Deployment Workbench, review the WinPE configuration settings, including:
 
 - WinPE Custom Wallpaper (see notes below)
 - WinPE Extra Directory (configured by default)
@@ -86,46 +83,46 @@ Update the MDT WinPE configurations panels including the following settings:
 
 ### Enable MDT monitoring
 
-Enable MDT Event Monitoring and specify the MDT server name and ports to be used.
+If you use MDT Event Monitoring, enable it and specify the server name and ports.
 
 ### Update CustomSettings.ini
 
-Edit and Customize `customsettings.ini` to perform the necessary and desired automation and configuration of your OSD deployments. These should be settings to affect the installed OS typically. Be sure to configure new PSD properties and variables.
+Edit `CustomSettings.ini` to configure the automation and settings for the deployed operating system. Review the PSD properties and variables required by your workflow.
 
-> PRO TIP: Recommend using the latest `customsettings.ini` provided in repo. This requires that your sections and settings will have to be migrated and tested as well
+> **Tip:** Compare your file with the latest `CustomSettings.ini` in the repository. Merge required changes carefully, then test your migrated settings.
 
 ### Update BootStrap.ini
 
-Edit and customize `bootstrap.ini` for your any necessary and desired configuration of your OSD deployments. These should be settings to affect the OSD environment typically. Be sure to configure new PSD properties and variables.
+Edit `Bootstrap.ini` to configure the deployment environment, including any PSD properties required before the operating system is installed.
 
-> PRO TIP: Recommend using the latest `bootstrap.ini` provided in repo. If using the new PSDDeployRoots property, remove *all* reference to DeployRoot from BootStrap.ini.
+> **Tip:** Compare your file with the latest `Bootstrap.ini` in the repository. If you use `PSDDeployRoots`, remove all conflicting `DeployRoot` settings.
 
-### Update Background wallpaper
+### Update the background wallpaper
 
-By default, a new PSD themed background wallpaper (PSDBackground.bmp) is provided. It can be found at Samples folder of the MDT installation. Adjust the MDT WinPE Customizations tab to reflect this new bmp (or use your own).
+The repository includes the PSD background image, `PSDBackground.bmp`. In Deployment Workbench, set it on the WinPE Customization tab if you want to use it; you can also use your own image.
 
 ### Configure Extra Files
 
-Create and populate an ExtraFiles folder that contains anything you want to add to WinPE or images. Things like CMTRACE.EXE, wallpapers, etc.
+Create and populate an `ExtraFiles` folder with files you want to add to WinPE or deployed images, such as CMTrace or custom wallpapers.
 
->PRO TIP: Create the same folder structure as where you want the files to land (e.g. \Windows\System32)
+> **Tip:** Mirror the destination folder structure under `ExtraFiles`, for example `Windows\System32`.
 
 ### Readiness
 
-PSD now runs a default script _Computer_Readiness.ps1_ from PSDResources\Readiness folder. Edit this file with new functions or create a new readiness script. Be sure to update the property in CustomSetting.ini. If Deployment Readiness page is enabled, a valid file path **must** be used.
+PSD runs `Computer_Readiness.ps1` from `PSDResources\Readiness` by default. You can edit it or provide another readiness script, then update the corresponding property in `CustomSettings.ini`. If the Deployment Readiness page is enabled, configure a valid script path.
 
 ### Certificates
 
-Be sure to export the full chain of certificates to PSDResources\Certificates folder. This is required for HTTPS PSD shares
+For HTTPS deployment shares, export the required certificate chain to `PSDResources\Certificates`.
 
 ### Configure WinPE Drivers
 
-Using MDT Selection Profiles, customize your WinPE settings to utilize an appropriate set of MDT objects. Be sure to consider Applications, Drivers, Packages, and Task Sequences.
+Use MDT selection profiles to choose the objects included in WinPE. Review the applications, drivers, packages, and task sequences included in each profile.
 
-### Generate new Boot Media
+### Generate new boot media
 
-Using MDT Deployment workbench techniques, generate new boot media. By default the installer, will configure NEW PSD deployment shares to be PSDLiteTouch_x64.iso and PSDLiteTouch_x86.iso. Rename these if necessary.
+Use Deployment Workbench to generate updated boot media. The installer configures new PSD shares to use `PSDLiteTouch_x64.iso` and `PSDLiteTouch_x86.iso` by default; change these names if needed.
 
-### Content Caching and Peer to Peer support
+### Content caching and peer-to-peer support
 
-Please see the BranchCache Installation Guide for information on how to enable P2P support.
+See the [BranchCache Installation Guide](./PowerShell%20Deployment%20-%20BranchCache%20Installation%20Guide.md) to enable peer-to-peer content delivery.

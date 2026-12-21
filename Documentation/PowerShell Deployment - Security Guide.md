@@ -1,45 +1,34 @@
-# Security Guide - PowerShell Deployment Extension Kit
+# Security Guide
 
-April 2019
+This guide covers security considerations for a PSD deployment environment. It is not a substitute for your organization's security standards or a full security assessment.
 
-## Security Overview
+## Protect credentials and configuration
 
-Security for PSD-enabled MDT solutions is essentially and effectively identical to a traditional MDT environment. Passwords are hidden and obfuscated from logs but may be transmitted in the clear over the wire.
+`Bootstrap.ini`, `CustomSettings.ini`, boot media, and deployment logs may contain credentials or other sensitive configuration. Restrict access to these files and to any generated ISO or USB media. Do not commit real passwords, tokens, or private keys to source control.
 
-## Accounts and Permissions
+Use dedicated accounts with the minimum permissions required:
 
-- PSD Installation - Installation of PSD requires administrative privileges and the execution of PSD_Install.ps1 from an elevated permissions Powershell prompt
+- Give deployment accounts read access to deployment content.
+- Give a separate log-upload account only the write access it needs on the log destination.
+- Use a delegated domain-join account with permissions limited to the required organizational units. Do not use a Domain Admin account for routine deployments.
+- Use an administrator account only when installing or configuring PSD on the server.
 
-### PSD/MDT Shares and Content
+Treat credentials placed in configuration files as exposed to systems and users who can read those files. Password masking in a wizard or log does not protect a credential stored in a file or transmitted over an unencrypted connection.
 
-Operation of PSD-enabled task sequences requires the following:
-    - PSD Share (optionally hidden) configured in workbench
-    - Account specified in BS/CS.ini
-        - UserID, UserPassword, UserDomain
-    - Share Permissions (READ)
-    - File Permissions (READ)
+## Protect network traffic
 
-### Progress and Status Logs
+- Prefer HTTPS for deployment content and log uploads. Use a certificate trusted by the WinPE environment and protect its private key.
+- HTTP does not encrypt traffic. Use it only when the network and data are appropriately protected.
+- If using SMB, follow your organization's SMB security requirements and restrict access to the deployment share.
 
-Recording log and event information is done via log files
-- Account specified in BS/CS.ini
-    - UserID, UserPassword, UserDomain
- - SLSHARE value for log files
+## Restrict network access
 
-### Active Directory
+Open only the ports required by the deployment design:
 
-- Accounts specified in BS/CS.ini
-    - JOINDOMAIN - set to target domain name
-    - DOMAINADMIN - AD account with rights to create and delete AD computer objects
-    - DOMAINADMINPASSWORD = AD account password
-    - DOMAINADMINDOMAN - blah
+- TCP 80 when using HTTP.
+- TCP 443 when using HTTPS.
+- The port or ports configured for MDT Event Monitoring, only if you enable it.
 
-### Events and Monitoring
+Keep deployment servers, IIS, MDT, and any optional services patched according to your organization's support and maintenance policies. Test configuration changes in a non-production environment before deploying them broadly.
 
-## Firewall Ports
-
-In addition to the IIS setup and configuration the following firewall ports needs to open:
-
-    * Port 80 for HTTP (not recommended)
-    * Port 443 for HTTPS
-    * Port 9080 for MDT Event Monitoring if enabled (disabled by default)
+For IIS, certificate, and log-upload setup, see the [IIS Configuration Guide](./PowerShell%20Deployment%20-%20IIS%20Configuration%20Guide.md).

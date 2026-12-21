@@ -3,62 +3,55 @@
 - Separated the project overview into README.md and linked the published documentation site.
 - Clarified deployment protocols and the impact of extending an existing MDT share.
 - Specified when HTTP/HTTPS transfers use WebClient.
-
-March 2026 (ver 0.2.3.6) 
-- Added support for application dependencies (Issue 279)
+- Reviewed all 14 documentation guides for accuracy, clearer language, and safer setup guidance; verified local links and image references.
+- Updated the installation guides to reflect MDT 8456's removal from the Microsoft Download Center, and corrected outdated or missing guide references.
+- Clarified PSD wizard configuration guidance for debug and readiness settings.
 
 March 2026 (ver 0.2.3.6)
-- Fixed Set-PSDWebInstance.ps1 so it can be executed multiple time to allow for multiple deploymentshare on the same OS
-- Fixed application deployment during wizard selection, (issue 179, 119)
+- Added support for application dependencies (issue 279).
+- Fixed Set-PSDWebInstance.ps1 so it can be run multiple times, allowing multiple deployment shares on the same OS.
+- Fixed application deployment during wizard selection (issues 179 and 119).
 
 Feb 2026 (ver 0.2.3.5)
-- Fixed bug 291 SystemAlias is blank on a Hyper-V gen 1 (BIOS) VM, it will now return "Hyper-V BIOS"
+- Fixed issue 291: SystemAlias was blank on a Hyper-V Generation 1 (BIOS) VM; it now returns "Hyper-V BIOS".
 
 Feb 2026 (ver 0.2.3.4)
-- Fixed bug 288, OSSku was incorrect, we made the decision to remove OSSku and replace wityh OSName instead
+- Fixed issue 288: OSSku was incorrect, so it was removed and replaced with OSName.
 
 Jan 2026 (ver 0.2.3.3)
-- Fixed the %ToolRoot% path, allows for Run As user with the run Command Line step (Issue 252)
-- Added support for local WSUS server using the WSUSServer Property (use customsettings.ini or a task sequence variable)
-- Modified UserExistScript001.ps1 to not do anything, mofify if you want to use it
+- Fixed the %ToolRoot% path to allow Run As user with the Run Command Line step (issue 252).
+- Added support for a local WSUS server using the WSUSServer property in CustomSettings.ini or a task-sequence variable.
+- Modified UserExistScript001.ps1 to do nothing by default; customize it as needed. use it
 
 Jan 2026 (ver 0.2.3.2)
-- Note: On January 6, 2026, MDT was removed from the Microsoft Download site. You can still find the download on Wayback Machine (Internet Archive), or ask a trustworthy friend, but be VERY careful where you download it from. We've already seen malware/ransomeware links published in the community.
-- Changed Start-BitsTransfer authentication from Ntlm to Negotiate. Credits: @theQ23 on GitHub
-- BranchCache Installation Guide updated
-- Added BitLocker info. Credits: BlackCatDeployment on GitHub (Part of closed Issue 237)
-- PowerShell Deployment - Operations Guide - Updated
-- Reverted updates to PSDWiward
-- Updated PSDPrestartMenu
-- Added support for using Root And Intermidiate Certificates Credits to stefanweilguni-oss on (GitHub Part of Issue 265)
-    Note: If you upgrade from previus version of PSD, please note that you need to move the PSDRoot.cer file to the Certificate\Root folder
-- Updated New-PSDRootCACert.ps1 to reflect changes in certificate konfiguration
-- Updated Operations Guide
+- Note: MDT was removed from the Microsoft Download Center on January 6, 2026. Use an organization-approved copy, verify its integrity, and avoid untrusted download mirrors; community reports have included malware and ransomware links.
+- Changed Start-BitsTransfer authentication from NTLM to Negotiate. Credit: @theQ23 on GitHub.
+- Updated the BranchCache Installation Guide.
+- Added BitLocker information. Credit: BlackCatDeployment on GitHub (part of closed issue 237).
+- Updated the Operations Guide.
+- Reverted updates to PSDWizard.
+- Updated PSDPrestartMenu.
+- Added support for root and intermediate certificates. Credit: stefanweilguni-oss on GitHub (part of issue 265).
+  - When upgrading from an earlier PSD version, move PSDRoot.cer to the Certificate\Root folder.
+- Updated New-PSDRootCACert.ps1 to reflect certificate configuration changes.
 
 
 Dec 2025 (ver 0.2.3.1)
-- Added ZTIGather.xml (was missing for a long time)
-- Updated INI files
-- Updated PSDStart (Legacy Wizard is removed, Support for UserExitScripts)
-- Updated PSDutility to suuport new functions in PSDStart
-- UserExitScripts folder with sample exists in the PSDresource folder
-
-Dec 2025 (ver 0.2.3.1)
-- Added ZTIGather.xml (was missing for a long time)
-- Updated INI files
-- Updated PSDStart (Legacy Wizard is removed, Support for UserExitScripts)
-- Updated PSDutility to suuport new functions in PSDStart
-- UserExitScripts folder with sample exists in the PSDresource folder
+- Added ZTIGather.xml, which had previously been missing.
+- Updated INI files.
+- Updated PSDStart to remove the legacy wizard and support UserExitScripts.
+- Updated PSDUtility to support new functions in PSDStart.
+- Added a UserExitScripts folder with a sample to PSDResources.
 
 Sep 2024 (ver 0.2.3.0)
-- Updated Deployemnt wizard with new panes for Intune and device role
-- Improved task sequence templates
-- Updated installer
-- Customized ZTIGather.xml
-- Updated Prestart menu
+- Updated the deployment wizard with panes for Intune and device role.
+- Improved task-sequence templates.
+- Updated the installer.
+- Customized ZTIGather.xml.
+- Updated the prestart menu.
 
 Feb 2024 (ver 0.2.2.9)
-- Changed ModelAlis for WMware, all VMware models are no defined as "VMware"
+- Changed the VMware model alias so all VMware models are now reported as "VMware".
 
 Sep 2022 (ver 0.2.2.8)
 

@@ -2,23 +2,23 @@
 
 ## BranchCache Installation Overview
 
-With the support of the free OSD Toolkit from 2Pint Software, you can enable BranchCache (P2P) for OS deployment. This is especially useful when deploying from servers in AWS or Azure, where you have to pay for data download, but you will also find P2P can speed up deployment on your local networks too.
+The 2Pint Software OSD Toolkit can add BranchCache peer-to-peer (P2P) content delivery to PSD deployments. This can reduce repeated downloads at remote sites and may also improve deployment speeds on local networks.
 
-> NOTE: For BranchCache to work, you must have setup your PSD deployment share for HTTP or HTTPS (recommended). See the "PowerShell Deployment - IIS Configuration Guide" for details.
+> **Note:** BranchCache requires the deployment share to be configured for HTTP or HTTPS. See the [IIS Configuration Guide](./PowerShell%20Deployment%20-%20IIS%20Configuration%20Guide.md) first.
 
 ## Enable BranchCache on your deployment server
 
-To enable the BranchCache feature on Windows Server 2016 or Windows Server 2019, simply run the below command in an elevated PowerShell prompt:
+On a supported Windows Server, run this command from an elevated PowerShell session:
 
 Install-WindowsFeature BranchCache
 
 ## Enable BITS and BranchCache on your PSD Boot Image
 
-For BranchCache to work during OS deployment, BITS and BranchCache components needs to be added to the PSD boot image.
+For BranchCache to work during deployment, add the BITS and BranchCache components to the PSD boot image.
 
-1) Download the OSD Toolkit from 2Pint Software: https://2pintsoftware.com/products/osd-toolkit, and unpack to the PSDResources\Plugins\OSDToolkit folder in your PSD deployment share.
-2) Import a Windows 10 operating system that is matching your boot image version. For example, if your deployment server is using Windows ADK 10 2004, import the install.wim from a Windows 10 2004 x64 ISO (Business Edition).
-3) Update the CustomSettings.ini with the following:
+1. Download the [2Pint OSD Toolkit](https://2pintsoftware.com/products/osd-toolkit) and extract it to `PSDResources\Plugins\OSDToolkit` in your deployment share.
+2. Import an operating-system image that matches the Windows PE version used for your boot image. The Windows 10 2004 example below applies only to environments using that ADK/WinPE version.
+3. Add these settings to `CustomSettings.ini`:
 
 ```ini
 BranchCacheEnabled=YES
@@ -26,20 +26,20 @@ SMSTSDownloadProgram=BITSACP.EXE
 OSDToolkitImageName=Name (label) of imported operating system
 ```
 
-4) In the PSD deployment share/scripts folder, in the PSDUpdateExit.ps1 script, make sure the lines in the "Added for the OSD Toolkit Plugin" are not commented out.
-5) Update the PSD deployment share, and select the "completely regenerate the boot images" option.
-6) Review the `Set-PSDBootImage2PintEnabled.log` file in _PSDResources\Plugins\OSDToolkit_ for errors.
-7) If using PXE, add the updated LiteTouchPE_x64.wim to your PXE Server.
+4. In `Scripts\PSDUpdateExit.ps1`, ensure the lines in the “Added for the OSD Toolkit Plugin” section are enabled.
+5. Update the deployment share and select **Completely regenerate the boot images**.
+6. Check `PSDResources\Plugins\OSDToolkit\Set-PSDBootImage2PintEnabled.log` for errors.
+7. If you use PXE, import the updated `LiteTouchPE_x64.wim` into your PXE environment.
 
 ## Modify your Task Sequence
 
-Finally, the task sequence have to be instructed to enable BITS and BranchCache, and to move the BranchCache cache to the full Windows installation in the end of the WinPE phase.
+Finally, update the task sequence to enable BITS and BranchCache and move the BranchCache cache to the installed Windows environment at the end of the WinPE phase.
 
-1) Edit your task sequence, and after the "Format and Partition Disk (UEFI)" action create a group named 2Pint Software.
-1) In the 2Pint Software group, add a Run Command Line action with the following settings:
+1. Edit the task sequence. After **Format and Partition Disk (UEFI)**, create a group named **2Pint Software**.
+2. In that group, add a **Run Command Line** action with these settings:
     - Name: Enable BranchCache to %_SMSTSMDataPath%
     - Command Line: BCEnabler.exe Enable %_SMSTSMDataPath%\BCCache 2 1337
-1) After the "Configure" action create another group named 2Pint Software.
-1) In the second 2Pint Software group, add a Run Command Line action with the following settings:
+3. After the **Configure** action, create a second **2Pint Software** group.
+4. In that group, add a **Run Command Line** action with these settings:
     - Name: Move BranchCache Cache
     - Command Line: BCEnabler.exe Move %OSVolume%:
