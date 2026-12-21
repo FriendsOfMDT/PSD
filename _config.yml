@@ -1,0 +1,23 @@
+title: PowerShell Deployment
+description: Modern deployment automation for MDT environments
+markdown: kramdown
+highlighter: rouge
+
+exclude:
+  - ReadMe.md
+  - Branding
+  - Plugins
+  - PSDResources
+  - Scripts
+  - Tools
+  - Templates
+  - INIFiles
+  - Install-PSD.log
+  - Install-PSD.ps1
+  - LICENSE
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

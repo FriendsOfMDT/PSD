@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} | {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ '/' | relative_url }}" aria-label="PSD startsida">
+        <span class="brand-mark">PSD</span>
+        <span>PowerShell Deployment</span>
+      </a>
+      <nav class="top-nav" aria-label="Huvudnavigation">
+        <a href="{{ '/#quick-start' | relative_url }}">Kom igång</a>
+        <a href="{{ '/Documentation/PowerShell Deployment - Installation Guide.html' | relative_url }}">Dokumentation</a>
+        <a href="https://github.com/maurice-daly/PSD" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {{ content }}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>PowerShell Deployment Extension Kit</span>
+      <a href="https://github.com/maurice-daly/PSD" target="_blank" rel="noopener">Visa projekt på GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
