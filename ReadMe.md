@@ -70,7 +70,7 @@ Welcome to PowerShell Deployment (PSD)
 
 ## GitHub Pages
 
-Projektets webbplats byggs automatiskt med GitHub Pages från standardgrenen. Aktivera **Settings > Pages > Build and deployment > GitHub Actions** i repositoryt för att publicera den.
+The project website uses a dark navy and blue theme and is automatically built with GitHub Pages from the default branch. Enable **Settings > Pages > Build and deployment > GitHub Actions** in the repository to publish it.
 
 ## Target audience
 
