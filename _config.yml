@@ -4,7 +4,8 @@ markdown: kramdown
 highlighter: rouge
 
 exclude:
-  - ReadMe.md
+  - README.md
+  - CHANGELOG.md
   - Branding
   - Plugins
   - PSDResources
