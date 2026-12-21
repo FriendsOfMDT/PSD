@@ -8,8 +8,8 @@ Read the [PSD guides and reference documentation](https://friendsofmdt.github.io
 
 ## Supported deployment scenarios
 
-- IIS over HTTPS using the native PowerShell WebClient
-- IIS over HTTPS using BITS and BranchCache with the 2Pint OSD Toolkit
+- HTTPS downloads from IIS using the built-in .NET WebClient
+- HTTPS downloads from IIS using BITS and BranchCache (requires the 2Pint OSD Toolkit)
 
 ## Changelog
 

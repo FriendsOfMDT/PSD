@@ -1,6 +1,8 @@
 # Changelog - PowerShell Deployment Extension Kit
 ## Unreleased
 - Separated the project overview into README.md and linked the published documentation site.
+- Clarified deployment protocols and the impact of extending an existing MDT share.
+- Specified when HTTP/HTTPS transfers use WebClient.
 
 March 2026 (ver 0.2.3.6) 
 - Added support for application dependencies (Issue 279)
