@@ -302,9 +302,9 @@ main > table,
 main > blockquote,
 main > pre,
 main > hr {
-  max-width: 860px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 main > h1 {
@@ -316,7 +316,7 @@ main > h1 {
 }
 main > h2 { margin-top: 48px; }
 main > table {
-  width: 860px;
+  width: 100%;
   border-collapse: collapse;
   overflow-x: auto;
 }
@@ -332,12 +332,28 @@ main > blockquote {
   border-left: 4px solid var(--brand);
   background: var(--surface);
 }
-main > pre {
+main > .highlighter-rouge,
+main > .highlight,
+main .highlighter-rouge,
+main .highlight {
+  width: 100%;
+  max-width: none;
+  margin: 16px 0;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #111827;
+}
+
+main pre {
+  width: 100%;
+  max-width: none;
+  margin: 0;
   overflow-x: auto;
   padding: 18px;
   border-radius: 8px;
   background: #111827;
   color: #e5edf8;
+  white-space: pre;
 }
 main > hr { border: 0; border-top: 1px solid var(--line); }
 

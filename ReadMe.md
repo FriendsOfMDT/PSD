@@ -70,7 +70,7 @@ Welcome to PowerShell Deployment (PSD)
 
 ## GitHub Pages
 
-The project website uses a dark navy and blue theme and is automatically built with GitHub Pages from the default branch. Enable **Settings > Pages > Build and deployment > GitHub Actions** in the repository to publish it.
+The project website uses a dark navy and blue theme. Guide content aligns with the main page column, and long code samples scroll horizontally when needed. Pages are automatically built from the default branch. The site does not link to the source repository. Enable **Settings > Pages > Build and deployment > GitHub Actions** in the repository to publish it.
 
 ## Target audience
 
