@@ -68,6 +68,10 @@ Sep 2022 (ver 0.2.2.8)
 
 Welcome to PowerShell Deployment (PSD)
 
+## GitHub Pages
+
+Projektets webbplats byggs automatiskt med GitHub Pages från standardgrenen. Aktivera **Settings > Pages > Build and deployment > GitHub Actions** i repositoryt för att publicera den.
+
 ## Target audience
 
 - Infrastructure Architects
