@@ -29,9 +29,9 @@
         <Setter Property="OverridesDefaultStyle" Value="true"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="Tag" Value="{DynamicResource {x:Static SystemParameters.HighContrastKey}}" />
+        <!-- The high contrast flag comes from the system, not from Tag: code that stores its own data in Tag would leave the check box without a template -->
         <Style.Triggers>
-            <DataTrigger Binding="{Binding RelativeSource= {x:Static RelativeSource.Self}, Path=Tag}" Value="False">
+            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="False">
                 <Setter Property="Foreground" Value="#EBEBEB"/>
                 <Setter Property="FocusVisualStyle"	Value="{StaticResource CheckBoxFocusVisual}"/>
                 <Setter Property="Template">
@@ -49,6 +49,10 @@
                                 <Trigger Property="IsChecked" Value="false">
                                     <Setter TargetName="CheckMark" Property="Visibility" Value="Collapsed"/>
                                 </Trigger>
+                                <!-- Partly selected (a role with only some of its services): a short bar instead of the square -->
+                                <Trigger Property="IsChecked" Value="{x:Null}">
+                                    <Setter TargetName="CheckMark" Property="Height" Value="3"/>
+                                </Trigger>
 
                                 <Trigger Property="IsEnabled" Value="false">
                                     <Setter TargetName="Border" Property="Background" Value="#343447" />
@@ -60,7 +64,7 @@
                     </Setter.Value>
                 </Setter>
             </DataTrigger>
-            <DataTrigger Binding="{Binding RelativeSource= {x:Static RelativeSource.Self},  Path=Tag}" Value="True">
+            <DataTrigger Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True">
                 <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextColor}}"/>
                 <Setter Property="FocusVisualStyle"	Value="{StaticResource CheckBoxFocusVisualHighContrast}"/>
                 <Setter Property="Template">
@@ -77,6 +81,9 @@
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="false">
                                     <Setter TargetName="CheckMark" Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="{x:Null}">
+                                    <Setter TargetName="CheckMark" Property="Height" Value="3"/>
                                 </Trigger>
 
                                 <Trigger Property="IsEnabled" Value="false">

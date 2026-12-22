@@ -81,7 +81,14 @@ Function Get-PSDLocalInfo {
 		}
 		else {
 			$LocalInfo['OSVersion'] = "Other"
-			if (!(Test-Path -Path "$env:WINDIR\Explorer.exe")) {
+			# InstallationType is authoritative; Explorer.exe is also present on Server Core with the App Compatibility FOD
+			$installationType = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name InstallationType -ErrorAction SilentlyContinue).InstallationType
+			if ($installationType) {
+				if ($installationType -eq 'Server Core') {
+					$LocalInfo['IsServerCoreOS'] = "True"
+				}
+			}
+			elseif (!(Test-Path -Path "$env:WINDIR\Explorer.exe")) {
 				$LocalInfo['IsServerCoreOS'] = "True"
 			}
 			if (Test-Path -Path HKLM:\System\CurrentControlSet\Control\ProductOptions) {
@@ -113,11 +120,18 @@ Function Get-PSDLocalInfo {
 		$LocalInfo['IsServer'] = "False"
 		$LocalInfo['IsSFF'] = "False"
 		$LocalInfo['IsTablet'] = "False"
+		# PCSystemType 4/5/7 (Enterprise/SOHO/Performance Server) identifies server hardware in tower chassis (type 7), which otherwise looks like a desktop
+		$isServerSystemType = $false
+		Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue | ForEach-Object {
+			if ($_.PCSystemType -in 4, 5, 7) { $isServerSystemType = $true }
+		}
 		Get-CimInstance -ClassName Win32_SystemEnclosure | ForEach-Object {
 			$LocalInfo['AssetTag'] = "$($_.SMBIOSAssetTag)".Trim()
 			if ($_.ChassisTypes[0] -in "8", "9", "10", "11", "12", "14", "18", "21") { $LocalInfo['IsLaptop'] = "True"; $LocalInfo['Chassis'] = "Laptop"}
 			if ($_.ChassisTypes[0] -in "3", "4", "5", "6", "7", "15", "16") { $LocalInfo['IsDesktop'] = "True"; $LocalInfo['Chassis'] = "Desktop"}
-			if ($_.ChassisTypes[0] -in "23") { $LocalInfo['IsServer'] = "True"; $LocalInfo['Chassis'] = "Server"}
+			if ($_.ChassisTypes[0] -in "23" -or ($isServerSystemType -and $_.ChassisTypes[0] -in "3", "4", "5", "6", "7", "15", "16")) {
+				$LocalInfo['IsServer'] = "True"; $LocalInfo['IsDesktop'] = "False"; $LocalInfo['Chassis'] = "Server"
+			}
 			if ($_.ChassisTypes[0] -in "34", "35", "36") { $LocalInfo['IsSFF'] = "True"; $LocalInfo['Chassis'] = "Small Form Factor"}
 			if ($_.ChassisTypes[0] -in "13", "31", "32", "30") {$LocalInfo['IsTablet'] = "True"; $LocalInfo['Chassis'] = "Tablet"}
 		}
@@ -470,10 +484,22 @@ Function Invoke-PSDRule {
 	Process {
 		Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Processing rule $RuleName"
 
-		$v = $global:variables | Where-Object { $_.id -ieq $RuleName }
 		if ($RuleName.ToUpper() -eq "DEFAULTGATEWAY") {
-			# Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Property DEFAULTGATEWAY is not yet implemented"
+			$gatewayValues = @((Get-Item tsenvlist:DefaultGateway -ErrorAction SilentlyContinue).Value)
+			foreach ($gateway in $gatewayValues) {
+				$sectionName = [string]$global:iniFile["DefaultGateway"][[string]$gateway]
+				if ([string]::IsNullOrWhiteSpace($sectionName)) {
+					Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): No DefaultGateway mapping found for $gateway"
+					continue
+				}
+
+				Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): DefaultGateway $gateway maps to section $sectionName"
+				Get-PSDSettings $global:iniFile[$sectionName]
+			}
+			return
 		}
+
+		$v = $global:variables | Where-Object { $_.id -ieq $RuleName }
 
 		# Evaluate Serialnumber if exists
 		$v = $global:variables | Where-Object { $_.id -ieq $RuleName }
@@ -502,6 +528,63 @@ Function Invoke-PSDRule {
 			Get-PSDSettings $global:iniFile[$RuleName]
 		}
 	}
+}
+
+Function Resolve-PSDSubsectionName {
+	[CmdletBinding()]
+	Param(
+		[Parameter(Mandatory = $True)]
+		[string]$Name
+	)
+
+	# Resolve MDT-style tokens before dispatching dynamic sections such as Laptop-%IsLaptop%.
+	$resolvedName = $Name
+	for ($iteration = 0; $iteration -lt 10 -and $resolvedName -match '%([^%]+)%'; $iteration++) {
+		$propertyName = $Matches[1]
+		$propertyValue = (Get-Item -Path "tsenv:$propertyName" -ErrorAction SilentlyContinue).Value
+
+		if ($null -eq $propertyValue -or [string]::IsNullOrEmpty([string]$propertyValue)) {
+			Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Unable to resolve subsection property $propertyName in $Name" -LogLevel 2
+			break
+		}
+
+		$resolvedName = $resolvedName.Replace("%$propertyName%", [string]$propertyValue)
+	}
+
+	return $resolvedName
+}
+
+Function Resolve-PSDSettingValue {
+	<#
+	.SYNOPSIS
+		Expands MDT-style property tokens in a rule value.
+	.DESCRIPTION
+		Resolves values such as %AssetTag% from the task sequence environment
+		before PSDGather writes the value to a task sequence variable.
+	.PARAMETER Value
+		Rule value to expand.
+	.OUTPUTS
+		The expanded value, retaining unresolved tokens for later processing.
+	#>
+	[CmdletBinding()]
+	Param(
+		[Parameter(Mandatory = $True)]
+		[string]$Value
+	)
+
+	$resolvedValue = $Value
+	for ($iteration = 0; $iteration -lt 10 -and $resolvedValue -match '%([^%]+)%'; $iteration++) {
+		$propertyName = $Matches[1]
+		$propertyValue = (Get-Item -Path "tsenv:$propertyName" -ErrorAction SilentlyContinue).Value
+
+		if ($null -eq $propertyValue -or [string]::IsNullOrEmpty([string]$propertyValue)) {
+			break
+		}
+
+		$resolvedValue = $resolvedValue.Replace("%$propertyName%", [string]$propertyValue)
+	}
+
+	return $resolvedValue
 }
 
 Function Get-PSDSettings {
@@ -537,25 +620,28 @@ Function Get-PSDSettings {
 		}
 
 		if ($section.Contains("Subsection")) {
-			Invoke-PSDRule $section["Subsection"]
+			$subsectionName = Resolve-PSDSubsectionName -Name $section["Subsection"]
+			Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Processing subsection $subsectionName"
+			Invoke-PSDRule $subsectionName
 		}
 
 		# Process properties
 		if (-not $skipProperties) {
 			$section.Keys | ForEach-Object {
 				$sectionVar = $_
+				$sectionValue = Resolve-PSDSettingValue -Value $section[$sectionVar]
 				$v = $global:variables | Where-Object { $_.id -ieq $sectionVar }
 				if ($v) {
-					if ((Get-Item tsenv:$v).Value -eq $section[$sectionVar]) {
+					if ((Get-Item tsenv:$($v.id)).Value -eq $sectionValue) {
 						# Do nothing, value unchanged
 					}
-					if ((Get-Item tsenv:$v).Value -eq "" -or $v.overwrite -eq "true") {
+					if ((Get-Item tsenv:$($v.id)).Value -eq "" -or $v.overwrite -eq "true") {
 						$Value = $((Get-Item tsenv:$($v.id)).Value)
 						if ($value -eq '') { $value = "Empty" }
-						Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Changing property $($v.id) to $($section[$sectionVar]), was $Value"
-						Set-Item tsenv:$($v.id) -Value $section[$sectionVar]
+						Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Changing property $($v.id) to $sectionValue, was $Value"
+						Set-Item tsenv:$($v.id) -Value $sectionValue
 					}
-					elseif ((Get-Item tsenv:$v).Value -ne "") {
+					elseif ((Get-Item tsenv:$($v.id)).Value -ne "") {
 						Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Ignoring new value for $($v.id)"
 					}
 				}
@@ -564,9 +650,9 @@ Function Get-PSDSettings {
 					$v = $global:variables | Where-Object { $_.id -ieq $trimVar }
 					if ($v) {
 						if ($v.type -eq "list") {
-							Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Adding $($section[$sectionVar]) to $($v.id)"
+							Write-PSDLog -Message "$($MyInvocation.MyCommand.Name): Adding $sectionValue to $($v.id)"
 							$n = @((Get-Item tsenvlist:$($v.id)).Value)
-							$n += [String] $section[$sectionVar]
+							$n += [String] $sectionValue
 							Set-Item tsenvlist:$($v.id) -Value $n
 						}
 					}

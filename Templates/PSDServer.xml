@@ -1,15 +1,5 @@
 <?xml version="1.0"?>
 <sequence version="3.00" name="PSD Standard Server Task Sequence" description="A complete task sequence for deploying a server operating system using PowerShell">
-  <globalVarList>
-    <variable name="OSGUID" property="OSGUID">{73a2f883-8293-4788-8471-7647b80260ba}</variable>
-    <variable name="DestinationDisk" property="DestinationDisk">0</variable>
-    <variable name="DestinationPartition" property="DestinationPartition">1</variable>
-    <variable name="DestinationOSVariable" property="DestinationOSVariable"></variable>
-    <variable name="DestinationOSRefresh" property="DestinationOSRefresh"></variable>
-    <variable name="DestinationOSDriveLetter" property="DestinationOSDriveLetter"></variable>
-    <variable name="DestinationOSInstallType" property="DestinationOSInstallType">NextPartition</variable>
-    <variable name="OSGUID" property="OSGUID">{73a2f883-8293-4788-8471-7647b80260ba}</variable>
-  </globalVarList>
   <group expand="true" name="Initialization" description="" disable="false" continueOnError="false">
     <action />
     <step type="BDD_Gather" name="Gather" description="" disable="false" continueOnError="false" runIn="WinPEandFullOS" successCodeList="0 3010">
@@ -203,6 +193,15 @@
       </defaultVarList>
       <action>PowerShell.exe -file %SCRIPTROOT%\PSDTattoo.ps1</action>
     </step>
+    <step type="BDD_InstallRoles" name="Install Roles and Features" description="" disable="false" continueOnError="false" successCodeList="0 3010" runIn="WinPEandFullOS">
+      <defaultVarList>
+        <variable name="OSRoleIndex" property="OSRoleIndex"></variable>
+        <variable name="OSRoles" property="OSRoles"></variable>
+        <variable name="OSRoleServices" property="OSRoleServices"></variable>
+        <variable name="OSFeatures" property="OSFeatures"></variable>
+      </defaultVarList>
+      <action>cscript.exe "%SCRIPTROOT%\ZTIOSRole.wsf"</action>
+    </step>
     <step name="Windows Update Pass 1" disable="true" continueOnError="true" successCodeList="0 3010" description="" startIn="">
       <action>powershell.exe -file %SCRIPTROOT%\PSDWindowsUpdate.ps1</action>
       <defaultVarList>
@@ -230,6 +229,16 @@
     </step>
     <condition />
   </group>
+  <globalVarList>
+    <variable name="OSGUID" property="OSGUID">{73a2f883-8293-4788-8471-7647b80260ba}</variable>
+    <variable name="DestinationDisk" property="DestinationDisk">0</variable>
+    <variable name="DestinationPartition" property="DestinationPartition">1</variable>
+    <variable name="DestinationOSVariable" property="DestinationOSVariable"></variable>
+    <variable name="DestinationOSRefresh" property="DestinationOSRefresh"></variable>
+    <variable name="DestinationOSDriveLetter" property="DestinationOSDriveLetter"></variable>
+    <variable name="DestinationOSInstallType" property="DestinationOSInstallType">NextPartition</variable>
+    <variable name="OSGUID" property="OSGUID">{73a2f883-8293-4788-8471-7647b80260ba}</variable>
+  </globalVarList>
   <group expand="true" name="Custom Tasks" description="" disable="false" continueOnError="false">
     <action />
     <step type="SMS_TaskSequence_RebootAction" name="Restart computer" description="" disable="false" continueOnError="false" runIn="WinPEandFullOS" successCodeList="0 3010">

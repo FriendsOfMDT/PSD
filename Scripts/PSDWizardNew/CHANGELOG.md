@@ -1,10 +1,97 @@
 # Change log for PSDWizardNew
 
+## 3.0.1 - Nov 23, 2026
+
+### Fixed
+
+- The Summary page listed every value in the task sequence environment (skip flags, the numbered `DomainOUs` and `IntuneGroup` lists the dropdowns are built from, device information, `PSDDebug`, settings from `CustomSettings.ini`), not what the user selected. It now lists the values of the wizard's own fields on the pages that are shown (a skipped page and the read-only Readiness page are left out) and the chosen applications, with passwords masked. One function, `Get-PSDWizardSummaryRow`, builds it for both places that fill the list. The debug console still shows everything.
+- Changes in the wizard's text fields (for example the computer name) did not reach the wizard's settings or `TSEnv:` as they were typed. The handler that does this looked the controls up with `Get-Member` on the window, which does not list named controls, so it was never attached; it now uses the wizard's control list and skips values that did not change. The debug console's Wizard snapshot column now follows what is typed.
+- The debug console only refreshed when a tab was selected or Refresh was pressed. **Auto refresh** (on by default, every 2 seconds) keeps the open tab current as the user makes selections; a grid or log is only redrawn when it changed, so a selection or reading position is kept.
+- Upgrades now overwrite `PSDWizardNew.psm1` explicitly, so the wizard module is current after upgrading and regenerating boot media.
+- Application page **Select All** and **Select None** now update visible selections and exported `Applications###` values, while retaining mandatory applications.
+- Local `AdminPassword` values supplied by CustomSettings or TSEnv are now mirrored into the local administrator confirmation box, matching existing domain-password behavior.
+- Org Unit, Intune Group and Device Role dropdowns were empty in WinPE. The task sequence environment returns property names in upper case (`DOMAINOUS001`) and `FindName` is case sensitive, so the `TSEnvList_*` controls were never found. Controls are now found ignoring case, on first display and after every Task Sequence selection.
+- Settings of one Task Sequence carried over to the next. Properties applied before the wizard opened (for example by a `DefaultGateway` rule that maps to a Task Sequence section) were never cleared, so mandatory applications, lists and skip properties stayed behind (for example Windows 11 mandatory apps on a server). The settings of every Task Sequence section are now cleared when the selection changes, and only the cleared values the selected section does not set are restored from `[Default]` (processed by PSDGather, so first value wins and lists are not added twice).
+- Reprocessing a Task Sequence silently did nothing when PSDGather was imported into the caller's scope, while the old lists were still cleared. The rules are now run through the loaded PSDGather module, and nothing is cleared when they cannot be run.
+- Domain join password confirmation is prefilled when `DomainAdminPassword` comes from the task sequence environment, so the wizard no longer asks to confirm a password that CustomSettings already supplied.
+- Org Unit page no longer fails when a theme has no Org Unit dropdown, and a missing list is no longer counted as one empty value.
+- Dark theme: a selected Task Sequence was blue on blue. The tree text is now light (folders blue) and the selected item is white on a dark blue highlight.
+- Dark theme: the Roles and Features list showed blank rows. The check boxes kept their data in `Tag`, which the Dark check box style uses as its high contrast flag, so they had no template and drew nothing; the data moved to `DataContext`. The Dark check box now also shows a partly selected state (a short bar).
+- The language and time zone dropdowns only showed the built-in sample lists (10 languages, 12 time zones) in WinPE. `PSDListOfLanguages.xml` and `PSDListOfTimeZoneIndex.xml` are in the deployment share's `Scripts` folder, but the wizard looked in `Scripts\PSDWizardNew`. The folder is now found from the resource folder, its parent, `ScriptRoot` or the share's `Scripts` folder, and a missing index is logged as a warning.
+
+### Added
+
+- Debug console, available with `PSDDebug=YES` (set it in `Bootstrap.ini`), `-Debug` or `-DevelopmentMode`. The Debug Console button (`_wizDebugConsole` in the theme template, Classic and Dark) opens a window with tabs for:
+  - the live `TSEnv:` variables next to the wizard's snapshot of them, flagging changed, new, removed and differing values (passwords are masked),
+  - the lists the wizard built next to what `TSEnvList:` returns,
+  - the wizard state (Task Sequence, applied keys, visible pages),
+  - the log files of the PSD log folder (`PSDStart.log`, `PSDWizardNew.log`, ...), picked by file name and shown in full with a filter,
+  - a console that runs commands in the wizard's own session, with `$SyncHash` and `$Window` available.
+  The tabs refresh after every Task Sequence selection. **Export logs...** copies all the deployment logs (the PSD log folder with the PSD, wizard and transcript logs, the task sequence logs, DISM, Panther and the Windows temp logs, from every fixed drive) and a debug snapshot to a network share (`\\server\share[\folder]`, with an optional user name and password) or a local folder, into a new `<computer name>_<date>_<time>` folder. Each source gets its own sub folder, and an `ExportManifest.txt` lists what was copied and what could not be read. The logs are on the WinPE RAM drive and are lost on restart, so they need to go to a share to be read. The files are staged locally first and the copy is checked, so an export that loses files fails instead of reporting success. The share is connected for the copy only and then disconnected, and is used by its UNC path (a PowerShell drive path was translated wrongly on WinPE, which produced empty folders). The path and user name are remembered for the next export, the password is not.
+- Busy overlay with a spinning ring while a Task Sequence selection is processed. The ring is drawn by a small window on its own thread so it keeps turning while the wizard is busy; the overlay falls back to a static ring if that window cannot start.
+- Keep the last wizard log entries in memory for the debug console.
+- Roles and Features page rebuilt on the native MDT `ServerManager.xml` (the format the Deployment Workbench and `ZTIOSRole.wsf` use), replacing the separate `Windows11Roles.xml` (removed):
+  - The page is a tree of check boxes (`_rolesFeatureTree`, Classic and Dark). Selecting a role selects everything below it, and any of those can then be cleared; a role with only some of its services shows as partly selected. A role is only written to the selection when all of it is checked: a role service brings the role it needs, and a role on its own would bring its default services back.
+  - `Get-PSDWizardRoleContext` works out what the Task Sequence installs, because Windows 11 and Windows Server share build numbers. It reads the operating system in `OperatingSystems.xml`: `Flags` (`Server*`), the name and image name for server or client, the image name for Server Core (`CORE`, `Desktop Experience`, or plain official Server 2016+ media names, which are Core) and `Build` for the version. The Task Sequence template (`PSDServer.xml` or `PSDClient.xml`) is used when the operating system is not in `OperatingSystems.xml`. An `OSRoleIndex` (TSEnv or the Task Sequence's Install Roles and Features step) picks the catalog directly, as in MDT.
+  - `Select-PSDWizardRoleCatalog` picks the `<Roles>` entry by `Server`, `Core` and the new `MinBuild` / `MaxBuild` attributes. A build newer than every entry (Windows 11 26H2, Windows Server 2028) uses the newest catalog of its kind.
+  - What the Task Sequence installs anyway (`OSRoles`, `OSRoleServices`, `OSFeatures`, or its Install Roles and Features step) shows checked and locked.
+  - Earlier selections the catalog does not have (for instance from another Task Sequence's operating system) are dropped when the page is loaded.
+
+### Changed
+
+- `ServerManager.xml` keeps only the supported operating systems: Windows 11 (24H2, 25H2, 26H2 and LTSC, one entry because the features are the same; `MinBuild` 26100, so earlier releases such as 22H2 and 23H2 get no role list), Windows Server 2019, 2022 and 2025, each with a Core entry. IDs are now unique (16 to 22; the stock file used 15 three times). Other releases are added as new `<Roles>` entries with their own `MinBuild`.
+- The Roles and Features pane has a `TreeView` named `_rolesFeatureTree` instead of the `ListBox` `_rolesFeatureList`; a custom theme needs the same change (the wizard logs a warning when it still finds the list).
+- Lists for the dropdowns come from one function, `Get-PSDWizardTSEnvLists`, built from the numbered properties (`DomainOUs001`, ...) in the `TSEnv:` snapshot. `TSEnvList:` is a view over those numbered variables, so this gives the same lists in WinPE and in development mode. The helper that was nested inside `Show-PSDWizard` was removed.
+- Clearing a Task Sequence's properties is done once per list instead of once per numbered property, so a selection is processed faster.
+
+### Related changes in other PSD scripts
+
+- `PSDRoleInstall.ps1` (0.0.2): installs the wizard's `OptionalOSRoles`, `OptionalOSRoleServices` and `OptionalOSFeatures` together with `OSRoles`, `OSRoleServices` and `OSFeatures` (it only read the second group before, so wizard selections were never installed), each item once. Items that do not exist on the operating system and failed installs are logged instead of ignored, and the features are looked up once instead of once per item.
+- `PSDClient.xml` and `PSDServer.xml`: new Task Sequences get an Install Roles and Features step (run by `PSDRoleInstall.ps1`) after Tattoo. Existing Task Sequences need the step added for the wizard's selections to be installed.
+- `LiteTouchPE.xml`: no longer copies `ServerManager.xml` into the boot image. The wizard reads it from the deployment share's `Scripts` folder with the other wizard files, so a catalog change does not need a new boot image.
+- `ZTIGather.xml`: declared `OSRoleIndex` and `SkipDeviceRole`. `SkipDeviceRole` is used by the Device Role page but PSDGather ignored it from CustomSettings.ini.
+- `PSDStartLoader.psm1`: the PowerShell button opens a window with the task sequence modules loaded, so the `TSEnv:` and `TSEnvList:` drives exist.
+- `PSDGather.psm1` (issue 319): `IsServerCoreOS` uses the `InstallationType` registry value instead of the missing `Explorer.exe`, and server hardware in a tower chassis (`PCSystemType` 4, 5 or 7) is detected as a server.
+- `PSDDeploymentShare.psm1` and `PSDApplications.ps1` (issue 318): BITS failures are logged and fall back to WebClient, downloads are verified and incomplete downloads removed, and application content and installer start-up errors are logged.
+
+## 3.0.0 - Sept 27, 2026
+
+- PSDWizardNew is now a runspace; making it more responsive.
+- Filter selectable applications using `WizardSelectionProfile` and build custom wizard option lists from processed numbered task-sequence variables.
+- Complete without opening a blank wizard when processed TSEnv settings skip every pane.
+- Validate `TaskSequenceID` and its `ts.xml` before starting the task-sequence engine.
+- Detect an active task sequence from the `TSEnv:` PSDrive when the SMS TSEnvironment COM object is unavailable.
+- Use PSD's `TSEnv:` PSDrive for all production TSEnv reads, writes, and clears without COM fallback.
+- Require explicit `-DevelopmentMode` for local simulation; fail clearly if a normal wizard launch has no PSD `TSEnv:` drive.
+- Bind Classic and Dark `TSEnv_*` XAML controls from a synchronized, case-insensitive snapshot of PSD's processed `TSEnv:` values.
+- Reprocess the selected Task Sequence's `CustomSettings.ini` section and refresh dependent fields, OU presentation, domain/workgroup mode, applications, and role pages.
+- Restore inherited numbered choice lists and role-skip defaults when a selected Task Sequence omits its own values.
+- Validate each active page before allowing Next; enforce computer-name and administrator-password confirmation rules, and resolve wildcard `Properties()` pane validations.
+- Run readiness checks from zero-padded `PSDReadinessCheck###` entries, show results, and honor skip/bypass only on the Readiness page.
+- Add Classic and Dark Roles and Features panes using `SkipRoleSelection` and the selected OS's Windows 11 or ServerManager catalog.
+- Navigate only visible panes so Task Sequence-specific Role visibility does not break Next, Back, or Finish.
+- Resolve Readiness scripts from PSD's deployment-root `PSDResources` folder.
+- Derive the DevelopmentMode `Control` folder from `ResourcePath` instead of probing machine-specific drive paths.
+- Normalize DevelopmentMode and production inputs before one shared `SyncHash`/Control-data/locale initialization path.
+- Write Wizard messages to a dedicated `PSDWizardNew.log` alongside the standard PSD log.
+- Preselect locale dropdowns from culture aliases and normalize valid `KeyboardLocale` values to the catalog keyboard layout.
+- Display applications as checkboxes in Classic and Dark themes, with preselected and mandatory applications checked.
+- Evaluate Device Role, Roles and Features, and Applications visibility from the selected Task Sequence's skip properties, then navigate only visible panes.
+- Discover panes after Task Sequence from the language definitions, retain collapsed shells during interactive selection, and reevaluate each pane's XML conditions after selection. Applications visibility also follows the selected Task Sequence and available catalog; navigation skips hidden panes.
+- Allow checkbox-templated application lists to initialize without aborting the remaining wizard setup, including readiness and locale controls.
+- Refresh dependent list, locale, time-zone, and target-disk selections after Task Sequence rules change.
+- Document additional PSDWizardNew helpers and register domain-account validation before focus so valid preloaded accounts are not flagged until the field is revisited.
+- Add dependency-backed application bundle selection from Applications.xml, including preselected locked rows for hidden dependencies.
+- Add bundle diagnostics for discovery, dependency resolution, hidden dependency rows, and exported application GUIDs.
+- Hide dependency-bearing bundle parents from the application checklist while preserving the parent and dependencies in Applications### exports and Summary.
+- Synchronize selected application GUIDs to TSEnvList:Applications as well as Applications### properties consumed by Summary.
+- Mask password and credential properties in Summary and export-preview fallback data.
+- Bind Roles and Features selections to TSEnv_OptionalOSRoles, TSEnv_OptionalOSRoleServices, and TSEnv_OptionalOSFeatures fields in both themes.
+
 # 2.3.6 - Dec 29, 2024
 
 - Fixed issue with trimming off serial (https://github.com/FriendsOfMDT/PSD/issues/196)
 - Added native MACADDRESS and ASSETTAG support in computername (https://github.com/FriendsOfMDT/PSD/issues/167)
-
 
 ## 2.3.3 - May 1, 2024
 
@@ -28,7 +115,7 @@
 ## 2.3.0 - April 6, 2024
 
 - (PC) Added custom pane control by external scripts. Allows dynamic pages
-- (PC) Cleaned up theme fonts and readiness fonts. 
+- (PC) Cleaned up theme fonts and readiness fonts.
 - (PC) Renamed PSDWizard.Initialize.ps1 to PSDWizard.Helper.ps1
 - (PC) Add PSDWizardCollapseTSList to collapse large TS list (https://github.com/FriendsOfMDT/PSD/issues/127)
 - (PC) Fixed change log version check n PSDWizard
